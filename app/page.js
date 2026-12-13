@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { HelperHeaderButton, api, helperOn } from "@/components/helper";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,7 +109,7 @@ function toBase64Utf8(str) {
 }
 
 function cookieHeaders(cookies) {
-  return cookies ? { "x-ytdlp-cookies": toBase64Utf8(cookies) } : {};
+  return cookies && !helperOn() ? { "x-ytdlp-cookies": toBase64Utf8(cookies) } : {};
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -416,7 +417,7 @@ async function fetchViaCorsProxy(
   progressStart = 0,
   progressEnd = 100,
 ) {
-  const proxyUrl = `/api/proxy?url=${encodeURIComponent(cdnUrl)}`;
+  const proxyUrl = api(`/api/proxy?url=${encodeURIComponent(cdnUrl)}`);
   const res = await fetch(proxyUrl);
   if (!res.ok) throw new Error(`Proxy error ${res.status}`);
 
@@ -683,7 +684,7 @@ async function downloadThumbnail(videoId, title, dlSettings) {
 
   for (const url of candidates) {
     try {
-      const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
+      const res = await fetch(api(`/api/proxy?url=${encodeURIComponent(url)}`));
       if (!res.ok) continue;
       const blob = await res.blob();
       if (blob.size < 5000) continue;
@@ -1558,7 +1559,7 @@ export default function Home() {
     if (type === "playlist") {
       try {
         const res = await fetch(
-          `/api/playlist?url=${encodeURIComponent(url.trim())}`,
+          api(`/api/playlist?url=${encodeURIComponent(url.trim())}`),
           { headers: cookieHeaders(cookies) },
         );
         const data = await res.json();
@@ -1571,7 +1572,7 @@ export default function Home() {
     } else {
       try {
         const res = await fetch(
-          `/api/video?url=${encodeURIComponent(url.trim())}`,
+          api(`/api/video?url=${encodeURIComponent(url.trim())}`),
           { headers: cookieHeaders(cookies) },
         );
         const data = await res.json();
@@ -1636,7 +1637,7 @@ export default function Home() {
       updateDl({ log: "Getting stream URL from server…", progress: 3 });
 
       const res = await fetch(
-        `/api/stream-url?videoId=${videoId}&format=${fmt}&quality=${qual}`,
+        api(`/api/stream-url?videoId=${videoId}&format=${fmt}&quality=${qual}`),
         { headers: cookieHeaders(cookies) },
       );
       const streamInfo = await res.json();
@@ -1895,6 +1896,7 @@ export default function Home() {
             <span className="font-semibold text-lg">YT Labs</span>
           </div>
           <div className="flex items-center gap-1">
+            <HelperHeaderButton disabled={isBusy} />
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
